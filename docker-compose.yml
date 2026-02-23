@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  logger:
+    build: .
+    container_name: audittrail-logger
+    volumes:
+      - audit-data:/data
+    environment:
+      - AUDITTRAIL_LOG_PATH=/data/audit.jsonl
+    entrypoint: ["audittrail", "--log-path", "/data/audit.jsonl"]
+    command: ["log", "-t", "system_error", "--metadata", '{"msg": "logger service started"}']
+    restart: "no"
+
+  query-api:
+    build: .
+    container_name: audittrail-query
+    volumes:
+      - audit-data:/data
+    environment:
+      - AUDITTRAIL_LOG_PATH=/data/audit.jsonl
+    entrypoint: ["audittrail", "--log-path", "/data/audit.jsonl"]
+    command: ["query"]
+    depends_on:
+      - logger
+
+  storage:
+    image: busybox:1.36
+    container_name: audittrail-storage
+    volumes:
+      - audit-data:/data
+      - audit-archive:/archive
+    command: ["sh", "-c", "mkdir -p /data /archive && echo 'Storage volumes initialized' && tail -f /dev/null"]
+
+volumes:
+  audit-data:
+    driver: local
+  audit-archive:
+    driver: local
